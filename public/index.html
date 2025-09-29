@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WS</title>
+</head>
+<style>
+    * {
+        padding: 0;
+        margin: 0;
+    }
+
+    .screen {
+        height: 100vh;
+    }
+</style>
+<body>
+<img id="scr" src="" alt="screen" class="screen">
+</body>
+<script>
+    const ws = new WebSocket("/ws");
+    ws.onopen = e => {
+        console.log(e)
+    }
+
+    ws.onmessage = e => {
+        const scr = document.getElementById("scr");
+        scr.setAttribute("src", `data:image/jpeg;base64,${e.data}`)
+    }
+
+    ws.onclose = e => {
+        console.log(e)
+    }
+</script>
+</html>
