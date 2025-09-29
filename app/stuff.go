@@ -15,15 +15,16 @@ func NetStuff() {
 	}
 	addr, err := net.ResolveUDPAddr("udp", os.Args[1])
 	if err != nil {
-		log.Fatalf("无法解析地址: %v", err)
+		log.Fatalf("Invalid address: %v", err)
 	}
 
 	conn, err := net.ListenUDP("udp", addr)
 
 	if err != nil {
-		println(err.Error())
+		log.Fatalf("Failed to connect UDP: %v", err)
 		return
 	}
+	log.Info("UDP Connected")
 	defer func() {
 		_ = conn.Close()
 	}()
