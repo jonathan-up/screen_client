@@ -1,14 +1,18 @@
 package app
 
 import (
-	"bytes"
 	"fmt"
 	"github.com/labstack/gommon/log"
 	"golang.org/x/net/ipv4"
 	"net"
 	"os"
 	"runtime"
+	"sort"
 )
+
+func bytesToUint16(high, low byte) uint16 {
+	return uint16(high)<<8 | uint16(low)
+}
 
 func NetStuff() {
 	if len(os.Args) <= 1 {
@@ -67,7 +71,7 @@ func NetStuff() {
 
 	started := false
 	//file, _ := os.Create("out.jpg")
-	var imageBuffer Buffer
+	var data4sort = make(map[uint16][]byte, 512)
 	for {
 		buffer := make([]byte, 2048)
 		length, _, err := conn.ReadFromUDP(buffer)
@@ -75,18 +79,45 @@ func NetStuff() {
 			continue
 		}
 
-		if !started {
-			idx := bytes.Index(buffer[:length], []byte{0xff, 0xd8})
-			if idx != -1 {
-				imageBuffer.WriteBytes(buffer[idx:length])
+		if length < 14 {
+			continue
+		}
 
+		header := buffer[:14]
+
+		// 这两个字节是包的顺序？组成一个unsigned int16
+		protoSort := bytesToUint16(header[10], header[11])
+
+		if !started {
+			//idx := bytes.Index(buffer[:length], []byte{0xff, 0xd8})
+			//if idx != -1 {
+			//	started = true
+			//}
+			if protoSort == 0 {
+				data4sort[protoSort] = buffer[14:length]
+				//imageBuffer.WriteBytes(buffer[14:length])
 				started = true
 			}
 		} else {
-			imageBuffer.WriteBytes(buffer[14:length])
+			data4sort[protoSort] = buffer[14:length]
+			//imageBuffer.WriteBytes(buffer[14:length])
 		}
 
 		if started && length < 1414 {
+			//_ = os.WriteFile("out.png", imageBuffer.GetBytes(), 0777)
+			keys := make([]uint16, 0)
+
+			for u := range data4sort {
+				keys = append(keys, u)
+			}
+			sort.Slice(keys, func(i, j int) bool {
+				return keys[i] < keys[j]
+			})
+
+			var imageBuffer Buffer
+			for _, k := range keys {
+				imageBuffer.WriteBytes(data4sort[k])
+			}
 			ChainImageData <- imageBuffer.GetBytes()
 			imageBuffer.Fresh()
 		}
