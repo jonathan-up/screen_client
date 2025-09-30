@@ -11,14 +11,23 @@
         margin: 0;
         overflow: hidden;
     }
+    
+    .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
 
     .screen {
         height: 100vh;
-        margin: auto 0;
+
     }
 </style>
 <body>
-<img id="scr" src="" alt="screen" class="screen">
+<div class="container">
+    <img id="scr" src="" alt="screen" class="screen">
+</div>
+
 </body>
 <script>
     const ws = new WebSocket("/ws");
