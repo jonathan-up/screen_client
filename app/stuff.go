@@ -69,6 +69,7 @@ func NetStuff() {
 		_ = packetConn.SetMulticastLoopback(true)
 	}
 
+	count := uint16(0)
 	started := false
 	//file, _ := os.Create("out.jpg")
 	var data4sort = make(map[uint16][]byte, 512)
@@ -97,9 +98,11 @@ func NetStuff() {
 				data4sort[protoSort] = buffer[14:length]
 				//imageBuffer.WriteBytes(buffer[14:length])
 				started = true
+				count++
 			}
 		} else {
 			data4sort[protoSort] = buffer[14:length]
+			count++
 			//imageBuffer.WriteBytes(buffer[14:length])
 		}
 
@@ -118,8 +121,18 @@ func NetStuff() {
 			for _, k := range keys {
 				imageBuffer.WriteBytes(data4sort[k])
 			}
-			ChainImageData <- imageBuffer.GetBytes()
-			imageBuffer.Fresh()
+
+			// this last part
+			// prptoSort is all count from sender
+			if count-1 == protoSort {
+				ChainImageData <- imageBuffer.GetBytes()
+				imageBuffer.Fresh()
+			} else {
+				// lost?
+				log.Infof("Lost: abs(%d)", count-1-protoSort)
+				println()
+			}
+			count = 0
 		}
 	}
 }
